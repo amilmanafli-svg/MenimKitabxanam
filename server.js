@@ -1,5 +1,7 @@
 'use strict';
 const path = require('path');
+const os = require('os');
+const crypto = require('crypto');
 const express = require('express');
 const compression = require('compression');
 const { openDb } = require('./src/db');
@@ -33,6 +35,8 @@ const idParam = (req) => {
   return id;
 };
 const ah = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
+const isProd = () => process.env.NODE_ENV === 'production';
+const safeEq = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 
 function createApp(db, auth) {
   const app = express();
@@ -72,7 +76,8 @@ function createApp(db, auth) {
   /* ---------- sağlamlıq və sessiya ---------- */
   app.get('/api/health', ah(async (req, res) => { await db.get('SELECT 1 AS ok'); res.json({ ok: true, db: db.kind }); }));
   app.get('/api/session', ah(async (req, res) => {
-    res.json({ owner: await auth.isOwner(req), needsSetup: await auth.needsSetup() });
+    const needsSetup = await auth.needsSetup();
+    res.json({ owner: await auth.isOwner(req), needsSetup, setupToken: needsSetup && isProd() });
   }));
   app.post('/api/login', ah(async (req, res) => {
     if (!auth.allowed(req.ip)) throw new HttpError(429, 'Çox sayda uğursuz cəhd. 10 dəqiqədən sonra yenidən cəhd edin.');
@@ -82,6 +87,13 @@ function createApp(db, auth) {
   }));
   app.post('/api/logout', (req, res) => { auth.clear(res); res.json({ owner: false }); });
   app.post('/api/setup', ah(async (req, res) => {
+    if (!auth.allowed(req.ip)) throw new HttpError(429, 'Çox sayda uğursuz cəhd. 10 dəqiqədən sonra yenidən cəhd edin.');
+    if (isProd()) {
+      // İnternetdə ilk ziyarətçinin sahib olmasının qarşısı: yalnız serverdəki gizli kodu bilən parol yarada bilər.
+      const want = process.env.SETUP_TOKEN;
+      if (!want) throw new HttpError(403, 'Parol hələ təyin edilməyib. Təhlükəsizlik üçün serverdə OWNER_PASSWORD (və ya SETUP_TOKEN) dəyişənini təyin edin.');
+      if (!safeEq(req.body?.token ?? '', want)) { auth.fail(req.ip); throw new HttpError(403, 'Qurulum kodu yanlışdır.'); }
+    }
     const pw = String(req.body?.password ?? '');
     if (pw.length < 8) throw bad('Parol ən azı 8 simvol olmalıdır.');
     if (pw.length > 200) throw bad('Parol çox uzundur.');
@@ -409,8 +421,12 @@ async function start() {
   const auth = await createAuth(db);
   const app = createApp(db, auth);
   const port = Number(process.env.PORT) || 3000;
-  app.listen(port, '0.0.0.0', () => {
-    console.log(`Mənim Klassik Kitabxanam işləyir: http://localhost:${port}  (baza: ${db.kind === 'pg' ? 'PostgreSQL' : 'SQLite'})`);
+  app.listen(port, '0.0.0.0', async () => {
+    console.log(`Mənim Klassik Kitabxanam işləyir (baza: ${db.kind === 'pg' ? 'PostgreSQL' : 'SQLite'})`);
+    console.log(`  Kompüterdə açın:  http://localhost:${port}`);
+    for (const list of Object.values(os.networkInterfaces())) for (const n of list || []) if (n.family === 'IPv4' && !n.internal) console.log(`  Telefondan (eyni Wi-Fi):  http://${n.address}:${port}`);
+    console.log('  Dayandırmaq üçün: Ctrl + C');
+    if (await auth.needsSetup()) console.log(isProd() ? '  DİQQƏT: sahib parolu təyin edilməyib. OWNER_PASSWORD təyin edin.' : '  İlk dəfədir: saytda qıfıl ikonuna basıb sahib parolunuzu yaradın.');
     if (db.kind === 'sqlite' && process.env.NODE_ENV === 'production') console.warn('DİQQƏT: istehsalatda SQLite fayl yaddaşı müvəqqətidir. DATABASE_URL təyin edin.');
   });
 }

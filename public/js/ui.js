@@ -395,6 +395,7 @@ export function openLogin() {
       ${setup ? html`<p class="hint">Bu kitabxananın hələ parolu yoxdur. Yalnız siz redaktə edə biləsiniz deyə, güclü parol yaradın (ən azı 8 simvol).</p>` : html`<p class="hint">Kitab əlavə etmək və redaktə etmək üçün parolu daxil edin.</p>`}
       <div class="field"><label for="l-pw">Parol</label><input id="l-pw" name="password" type="password" autocomplete="${setup ? 'new-password' : 'current-password'}" required></div>
       ${setup ? html`<div class="field"><label for="l-pw2">Parolu təkrarlayın</label><input id="l-pw2" name="password2" type="password" autocomplete="new-password"></div>` : ''}
+      ${setup && S.setupToken ? html`<div class="field"><label for="l-tok">Qurulum kodu</label><input id="l-tok" name="token" type="password" autocomplete="off"><p class="hint">Bu, serverdə (Render → Environment) təyin etdiyiniz SETUP_TOKEN dəyəridir.</p></div>` : ''}
       <div class="form-actions"><button type="button" class="btn ghost" data-close>Ləğv et</button><button class="btn gold" type="submit">${ic('lock')} ${setup ? 'Parolu yarat' : 'Daxil ol'}</button></div></form>`,
   });
   const form = m.el.querySelector('form');
@@ -405,7 +406,7 @@ export function openLogin() {
       if (pw.length < 8) return formError(form, 'Parol ən azı 8 simvol olmalıdır.');
       if (pw !== form.password2.value) return formError(form, 'Parollar eyni deyil.');
     } else if (!pw) return formError(form, 'Parolu yazın.');
-    const ok = await guarded(form, null, async () => { await (setup ? api.setup(pw) : api.login(pw)); await reload(); });
+    const ok = await guarded(form, null, async () => { await (setup ? api.setup(pw, form.token?.value) : api.login(pw)); await reload(); });
     if (ok) { m.close(); toast('Xoş gəlmisiniz! Sahib rejimi aktivdir.'); }
   });
 }

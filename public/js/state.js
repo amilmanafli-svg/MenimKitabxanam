@@ -27,7 +27,7 @@ function index() {
 
 export async function load() {
   const [s, d] = await Promise.all([api.session(), api.data()]);
-  S.owner = s.owner; S.needsSetup = s.needsSetup; S.data = d;
+  S.owner = s.owner; S.needsSetup = s.needsSetup; S.setupToken = !!s.setupToken; S.data = d;
   index();
 }
 export async function reload() { await load(); S.rerender(); }

@@ -85,4 +85,4 @@ async function createAuth(db) {
   };
 }
 
-module.exports = { createAuth };
+module.exports = { createAuth, hashPassword };

@@ -10,7 +10,7 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test test/*.test.js",
-    "demo": "node scripts/seed-demo.js"
+    "reset-password": "node scripts/reset-password.js"
   },
   "dependencies": {
     "@fontsource-variable/eb-garamond": "^5.3.1",

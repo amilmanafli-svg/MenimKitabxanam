@@ -42,7 +42,9 @@ function schema(kind) {
 }
 
 async function openSqlite(file) {
-  const { DatabaseSync } = require('node:sqlite');
+  let DatabaseSync;
+  try { ({ DatabaseSync } = require('node:sqlite')); }
+  catch { throw new Error('Bu Node.js versiyası yerli bazanı dəstəkləmir. Node.js 22.13 və ya daha yeni versiya quraşdırın (https://nodejs.org).'); }
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
