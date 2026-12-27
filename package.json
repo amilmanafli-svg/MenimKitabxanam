@@ -1,0 +1,22 @@
+{
+  "name": "klassik-kitabxana",
+  "version": "1.0.0",
+  "description": "Mənim Klassik Kitabxanam — şəxsi rəqəmsal kitabxana",
+  "main": "server.js",
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js",
+    "demo": "node scripts/seed-demo.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/eb-garamond": "^5.3.1",
+    "@fontsource/cormorant-sc": "^5.3.1",
+    "compression": "^1.8.2",
+    "express": "^4.22.3",
+    "pg": "^8.23.1"
+  }
+}
